@@ -9,11 +9,29 @@ Serves the Phase II binary (benign vs malignant) model from `notebook44444`.
 | `index.html` | here |
 | `app.py` | here |
 | `requirements.txt` | here |
-| `skin_cancer_v3.keras` | notebook output |
+| `ckpt/best.keras` | notebook output — see below |
 | `decision_threshold.json` | notebook output |
 
-Both model files are written by the notebook to `/kaggle/working`. Download them
-from Kaggle's **Output** tab and drop them next to `app.py`.
+The model checkpoint is **not** in this repo — it's several hundred MB, well past
+GitHub's limit, and `.gitignore` excludes `ckpt/` on purpose. If you're cloning this
+repo fresh, get it from the notebook's Kaggle page:
+
+```powershell
+kaggle kernels output rnihal/notebooke848599116 -p .
+```
+
+That pulls `ckpt/best.keras`, `decision_threshold.json`, and the rest of the run's
+output directly into this folder. Requires the Kaggle CLI authenticated
+(`kaggle auth login`). Alternatively, download `best.keras` by hand from the
+notebook's **Output** tab and place it at `ckpt/best.keras`.
+
+`app.py` defaults to `skin_cancer_v3.keras` in `MODEL_PATH`. Since this deployment
+uses the checkpoint instead, either rename the file to `skin_cancer_v3.keras`, or set
+the environment variable before running:
+
+```powershell
+$env:MODEL_PATH="ckpt\best.keras"
+```
 
 ## Run
 
@@ -21,6 +39,7 @@ from Kaggle's **Output** tab and drop them next to `app.py`.
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+$env:MODEL_PATH="ckpt\best.keras"
 python app.py
 ```
 
@@ -39,8 +58,9 @@ It reproduces the notebook's inference path exactly:
    averaged over the binary head.
 5. Compare against the frozen threshold from `decision_threshold.json`.
 
-The auxiliary 8-class head is returned as supporting evidence and shown in a table,
-but the benign/malignant call comes from the binary head, as in the notebook.
+The auxiliary 8-class head is returned by `/predict` as supporting evidence, but the
+front end only surfaces the benign/malignant call — the same binary head the notebook
+uses for its own decision.
 
 Grad-CAM uses the explicit head-replay pattern from section 17, since auto-detection
 cannot work through the metadata branch.
